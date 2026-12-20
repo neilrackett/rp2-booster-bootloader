@@ -46,6 +46,11 @@ CMD_TERMINAL		equ 3		; Terminal command
 _conterm			equ $484	; Conterm device number
 
 COOKIE_STMD			equ $53544D44	; 'STMD' cookie: a SidecarTridge Multi-device is present
+COOKIE_JAR_SPARE	equ 8		; A new cookie jar has this many slots more than were in use
+
+resvalid			equ $426	; Holds RESMAGIC when the reset vector is in use
+resvector			equ $42a	; Reset vector
+RESMAGIC			equ $31415926
 
 
 ; Constants needed for the commands
@@ -294,28 +299,86 @@ boot_gem:
 
 	; Install the STMD cookie so ST software can detect the Multi-device
 	; We are in supervisor mode here, so the cookie jar can be read directly
-	move.l _p_cookies.w, d0		; Get the address of the cookie jar
-	beq.s .cookie_done			; No cookie jar before TOS 1.06: nothing to do
-	move.l d0, a0
-	moveq #1, d1				; Slots in use, counting the end marker
+	moveq #1, d3				; Slots in use, counting the end marker
+	move.l _p_cookies.w, d4		; Get the address of the cookie jar
+	beq.s .cookie_new_jar		; No cookie jar before TOS 1.06: create it
+	move.l d4, a0
 .cookie_next:
 	move.l (a0), d0				; Cookie id. Zero is the end marker
 	beq.s .cookie_end
 	cmp.l #COOKIE_STMD, d0		; Is the cookie already installed?
 	beq.s .cookie_done			; If it is, nothing to do
 	addq.l #8, a0				; Move to the next slot
-	addq.l #1, d1
+	addq.l #1, d3
 	bra.s .cookie_next
 .cookie_end:
-	move.l 4(a0), d0			; The end marker holds the number of slots
-	cmp.l d0, d1				; Is there a free slot after the end marker?
-	bcc.s .cookie_done			; The jar is full: nothing to do
+	cmp.l 4(a0), d3				; The end marker holds the number of slots
+	bcc.s .cookie_new_jar		; No free slot after it: move to a larger jar
+.cookie_add:
 	clr.l 8(a0)					; Write the new end marker first, so the
-	move.l d0, 12(a0)			; jar is always terminated
+	move.l 4(a0), 12(a0)		; jar is always terminated
 	move.l #COOKIE_STMD, (a0)+	; Cookie id replaces the old end marker
 	clr.l (a0)					; Cookie value. Presence is the only signal
 .cookie_done:
     rts
+
+.cookie_new_jar:
+	; Allocate the new jar, with the reset handler in front of it. No program
+	; is running yet, so the memory is never freed. D4 is the old jar, or zero
+	move.l d3, d0
+	addq.l #COOKIE_JAR_SPARE, d0
+	lsl.l #3, d0				; Each slot takes 8 bytes
+	add.w #cookie_reset_end - cookie_reset, d0
+	move.l d0, -(sp)
+	gemdos Malloc, 6
+	tst.l d0
+	ble.s .cookie_done			; No memory: leave the jar as it is
+	move.l d0, a4				; Address of the reset handler
+	move.l d0, a0
+	lea cookie_reset(pc), a1
+	moveq #((cookie_reset_end - cookie_reset) / 2) - 1, d0
+.cookie_copy_reset:
+	move.w (a1)+, (a0)+
+	dbf d0, .cookie_copy_reset
+	move.l a0, a2				; The new jar starts here
+	move.l d4, a1
+	move.l d3, d0
+	bra.s .cookie_copy_next
+.cookie_copy:
+	move.l (a1)+, (a0)+			; Copy the cookies of the old jar
+	move.l (a1)+, (a0)+
+.cookie_copy_next:
+	subq.l #1, d0
+	bne.s .cookie_copy
+	clr.l (a0)					; End marker of the new jar
+	addq.l #COOKIE_JAR_SPARE, d3
+	move.l d3, 4(a0)			; with its number of slots
+	tst.l d4
+	bne.s .cookie_set_jar		; TOS restores its own jar on reset
+	; We created the jar, so we must also remove it on reset: TOS before 1.06
+	; keeps the pointer, but not the memory it points to
+	move.l resvalid.w, cookie_reset_valid - cookie_reset(a4)
+	move.l resvector.w, cookie_reset_vector - cookie_reset(a4)
+	move.l a4, resvector.w
+	move.l #RESMAGIC, resvalid.w
+.cookie_set_jar:
+	move.l a2, _p_cookies.w
+	bra.s .cookie_add			; The new jar has free slots: add the cookie
+
+; Reset handler for a cookie jar we created. It runs from the memory allocated
+; in front of the jar, so it must be position independent
+; It returns with a jump to A6. The OS reset code then checks resvalid again,
+; so it runs the previous reset handler, if there was one
+cookie_reset:
+	clr.l _p_cookies.w			; The jar does not survive the reset
+	move.l cookie_reset_valid(pc), resvalid.w		; Restore the previous
+	move.l cookie_reset_vector(pc), resvector.w		; reset handler
+	jmp (a6)
+cookie_reset_valid:
+	dc.l 0						; Previous resvalid
+cookie_reset_vector:
+	dc.l 0						; Previous resvector
+cookie_reset_end:
 
 ; Shared functions included at the end of the file
 ; Don't forget to include the macros for the shared functions at the top of file
