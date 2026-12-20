@@ -45,6 +45,8 @@ CMD_TERMINAL		equ 3		; Terminal command
 
 _conterm			equ $484	; Conterm device number
 
+COOKIE_STMD			equ $53544D44	; 'STMD' cookie: a SidecarTridge Multi-device is present
+
 
 ; Constants needed for the commands
 RANDOM_TOKEN_ADDR:        equ (ROM4_ADDR + $F000) 	      ; Random token address at $FAF000
@@ -289,6 +291,30 @@ start_rom_code:
 
 boot_gem:
 	; If we get here, continue loading GEM
+
+	; Install the STMD cookie so ST software can detect the Multi-device
+	; We are in supervisor mode here, so the cookie jar can be read directly
+	move.l _p_cookies.w, d0		; Get the address of the cookie jar
+	beq.s .cookie_done			; No cookie jar before TOS 1.06: nothing to do
+	move.l d0, a0
+	moveq #1, d1				; Slots in use, counting the end marker
+.cookie_next:
+	move.l (a0), d0				; Cookie id. Zero is the end marker
+	beq.s .cookie_end
+	cmp.l #COOKIE_STMD, d0		; Is the cookie already installed?
+	beq.s .cookie_done			; If it is, nothing to do
+	addq.l #8, a0				; Move to the next slot
+	addq.l #1, d1
+	bra.s .cookie_next
+.cookie_end:
+	move.l 4(a0), d0			; The end marker holds the number of slots
+	cmp.l d0, d1				; Is there a free slot after the end marker?
+	bcc.s .cookie_done			; The jar is full: nothing to do
+	clr.l 8(a0)					; Write the new end marker first, so the
+	move.l d0, 12(a0)			; jar is always terminated
+	move.l #COOKIE_STMD, (a0)+	; Cookie id replaces the old end marker
+	clr.l (a0)					; Cookie value. Presence is the only signal
+.cookie_done:
     rts
 
 ; Shared functions included at the end of the file
