@@ -1337,11 +1337,11 @@ static int8_t appmngr_program_config_sector(uint8_t sector,
   return 0;
 }
 
-// <apps folder>/<uuid><suffix>: the file that holds an app's settings while
-// its config sector belongs to another app (".cfg"), or that file while it
-// is being written (".cfg.tmp").
-static void appmngr_settings_file_path(char *out, size_t out_size,
-                                       const char *uuid, const char *suffix) {
+// <apps folder>/<uuid><suffix>: one of an app's files on the card. ".cfg" holds
+// its settings while its config sector belongs to another app, and ".cfg.tmp"
+// is that file while it is being written.
+static void appmngr_app_file_path(char *out, size_t out_size, const char *uuid,
+                                  const char *suffix) {
   snprintf(out, out_size, "%s/%.36s%s",
            settings_find_entry(gconfig_getContext(), PARAM_APPS_FOLDER)->value,
            uuid, suffix);
@@ -1350,10 +1350,10 @@ static void appmngr_settings_file_path(char *out, size_t out_size,
 // Remove an app's settings file from the card, if it has one.
 static bool appmngr_delete_settings_file(const char *uuid) {
   char path[256];
-  appmngr_settings_file_path(path, sizeof(path), uuid, ".cfg.tmp");
+  appmngr_app_file_path(path, sizeof(path), uuid, ".cfg.tmp");
   appmngr_fs_lock();
   f_unlink(path);
-  appmngr_settings_file_path(path, sizeof(path), uuid, ".cfg");
+  appmngr_app_file_path(path, sizeof(path), uuid, ".cfg");
   bool removed = f_unlink(path) == FR_OK;
   appmngr_fs_unlock();
   return removed;
@@ -1383,8 +1383,8 @@ static int appmngr_save_settings_to_card(const char *uuid, uint8_t sector) {
   }
   char tmp_path[256];
   char cfg_path[256];
-  appmngr_settings_file_path(tmp_path, sizeof(tmp_path), uuid, ".cfg.tmp");
-  appmngr_settings_file_path(cfg_path, sizeof(cfg_path), uuid, ".cfg");
+  appmngr_app_file_path(tmp_path, sizeof(tmp_path), uuid, ".cfg.tmp");
+  appmngr_app_file_path(cfg_path, sizeof(cfg_path), uuid, ".cfg");
   appmngr_fs_lock();
   FIL file;
   UINT written = 0;
@@ -1422,7 +1422,7 @@ static int appmngr_save_settings_to_card(const char *uuid, uint8_t sector) {
 static int appmngr_restore_settings_from_card(const char *uuid,
                                               uint8_t sector) {
   char cfg_path[256];
-  appmngr_settings_file_path(cfg_path, sizeof(cfg_path), uuid, ".cfg");
+  appmngr_app_file_path(cfg_path, sizeof(cfg_path), uuid, ".cfg");
   uint8_t *data = malloc(FLASH_SECTOR_SIZE);
   bool restored = false;
   if (data != NULL) {
@@ -1961,6 +1961,21 @@ download_launch_err_t appmngr_get_launch_status(void) { return launch_status; }
 
 void appmngr_set_launch_status(download_launch_err_t status) {
   launch_status = status;
+}
+
+bool appmngr_is_app_installed(const char *uuid) {
+  if (!sdcard_info.ready || !uuid_is_exact4(uuid)) {
+    return false;
+  }
+  char json_path[256];
+  char uf2_path[256];
+  appmngr_app_file_path(json_path, sizeof(json_path), uuid, ".json");
+  appmngr_app_file_path(uf2_path, sizeof(uf2_path), uuid, ".uf2");
+  appmngr_fs_lock();
+  bool installed =
+      f_stat(json_path, NULL) == FR_OK && f_stat(uf2_path, NULL) == FR_OK;
+  appmngr_fs_unlock();
+  return installed;
 }
 
 void appmngr_schedule_launch_app(const char *uuid) {

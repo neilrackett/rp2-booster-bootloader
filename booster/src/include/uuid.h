@@ -9,6 +9,8 @@
 #ifndef UUID_H
 #define UUID_H
 
+#include <stdint.h>
+
 // Length of a UUID in its canonical text form, without the terminator.
 #define UUID_TEXT_LENGTH 36
 
@@ -33,5 +35,15 @@ int uuid_is_valid4(const char *uuid);
  * @return 1 if it is, 0 if not, or if uuid is NULL.
  */
 int uuid_is_exact4(const char *uuid);
+
+/**
+ * @brief Write the 16-byte UUID an Atari command carries in D3-D6 as
+ * lowercase text, the form microfirmwares compare their own UUID with.
+ *
+ * @param words The command's payload after the token: 8 words, the low word
+ * of each register first.
+ * @param uuid Receives UUID_TEXT_LENGTH characters and the terminator.
+ */
+void uuid_from_payload(const uint16_t *words, char *uuid);
 
 #endif  // UUID_H

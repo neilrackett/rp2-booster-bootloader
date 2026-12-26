@@ -74,6 +74,7 @@ static void mngr_reset_atari(void) {
       SEND_COMMAND_TO_DISPLAY(DISPLAY_COMMAND_RESET);
     }
   }
+  term_enableLaunchApi(false);  // From here on nothing answers commands
 }
 
 int mngr_init() {
@@ -337,6 +338,7 @@ int mngr_init() {
   factory_reset_time = make_timeout_time_ms(0);
   absolute_time_t launch_time = make_timeout_time_ms(0);
   bool bypass = true;
+  term_enableLaunchApi(true);  // From here on term_loop() answers commands
   while (1) {
     int wait_ms = 10;
     if (appmngr_get_download_status() == DOWNLOAD_STATUS_IN_PROGRESS ||

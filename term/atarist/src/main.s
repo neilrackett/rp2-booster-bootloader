@@ -60,6 +60,7 @@ RANDOM_TOKEN_POST_WAIT:   equ $1        		      	  ; Wait this cycles after the 
 COMMAND_TIMEOUT           equ $0000FFFF                   ; Timeout for the command
 
 SHARED_VARIABLES:     	  equ (RANDOM_TOKEN_ADDR + $200)  ; random token + 512 bytes to the shared variables area: $FAF200
+LAUNCH_API_ADDR:          equ (SHARED_VARIABLES + $40)         ; Launch API block: $FAF240. TERM_LAUNCH_API in term.h
 
 ROMCMD_START_ADDR:        equ $FB0000					  ; We are going to use ROM3 address
 CMD_MAGIC_NUMBER    	  equ ($ABCD) 					  ; Magic number header to identify a command
@@ -318,7 +319,7 @@ boot_gem:
 	clr.l 8(a0)					; Write the new end marker first, so the
 	move.l 4(a0), 12(a0)		; jar is always terminated
 	move.l #COOKIE_STMD, (a0)+	; Cookie id replaces the old end marker
-	clr.l (a0)					; Cookie value. Presence is the only signal
+	move.l #LAUNCH_API_ADDR, (a0)	; Cookie value: address of the launch API block
 .cookie_done:
     rts
 

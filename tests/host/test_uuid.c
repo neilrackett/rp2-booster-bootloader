@@ -44,5 +44,12 @@ int main(void) {
 
   // Only the first 36 characters are looked at.
   CHECK_EQ(uuid_is_valid4("1805c20c-5b83-4ea1-9264-6fe13da448a0.json"), 1);
+
+  // From a command: the low word of each register comes first.
+  const uint16_t words[] = {0xC20C, 0x1805, 0x4EA1, 0x5B83,
+                            0x6FE1, 0x9264, 0x08A0, 0x3DA4};
+  char text[UUID_TEXT_LENGTH + 1];
+  uuid_from_payload(words, text);
+  CHECK_EQ(strcmp(text, "1805c20c-5b83-4ea1-9264-6fe13da408a0"), 0);
   TEST_END();
 }

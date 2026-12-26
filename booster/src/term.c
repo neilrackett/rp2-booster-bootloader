@@ -164,6 +164,11 @@ void term_init(void) {
 
 bool term_isActive(void) { return term_active; }
 
+void term_enableLaunchApi(bool enable) {
+  SET_SHARED_VAR(TERM_LAUNCH_API, (enable ? TERM_LAUNCH_API_MAGIC : 0),
+                 memory_shared_address, TERM_SHARED_VARIABLES_OFFSET);
+}
+
 static void term_clear_screen(void) {
   memset(screen, 0, TERM_SCREEN_SIZE);
   cursor_x = 0;
@@ -459,6 +464,23 @@ bool __not_in_flash_func(term_loop)(void) {
         }
 
         term_input_char(keystroke);
+        break;
+      }
+      case APP_TERMINAL_LAUNCH: {
+        char uuid[UUID_TEXT_LENGTH + 1];
+        uuid_from_payload((uint16_t *)last_protocol.payload + 2, uuid);
+        int launching =
+            last_protocol.payload_size == TERM_LAUNCH_PAYLOAD_SIZE &&
+            appmngr_is_app_installed(uuid);
+        if (launching) {
+          appmngr_schedule_launch_app(uuid);
+          // The Atari is running the program that asked, not showing Booster's
+          // screen: skip the launch message and the 5 seconds to read it.
+          appmngr_set_launch_status(DOWNLOAD_LAUNCHAPP_INPROGRESS);
+        }
+        // Before the token below, which releases the Atari to read it.
+        SET_SHARED_VAR(TERM_LAUNCH_RESULT, launching, memory_shared_address,
+                       TERM_SHARED_VARIABLES_OFFSET);
         break;
       }
       default:

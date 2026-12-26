@@ -406,6 +406,9 @@ int8_t appmngr_erase_app_lookup_table();
 uint16_t appmngr_get_installed_apps(appmngr_installed_app_t *apps,
                                     uint16_t max_apps);
 
+/** @brief Are the app's .json and .uf2 both on the card? */
+bool appmngr_is_app_installed(const char *uuid);
+
 bool appmngr_ffirst(char *json);
 bool appmngr_fnext(char *json);
 

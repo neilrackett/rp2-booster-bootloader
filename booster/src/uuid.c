@@ -10,6 +10,7 @@
 
 #include <ctype.h>
 #include <stddef.h>
+#include <stdio.h>
 
 // Helper function to check if a 36-character string is a valid UUID4.
 // A valid UUID4 is in the canonical format
@@ -46,4 +47,10 @@ int uuid_is_valid4(const char *uuid) {
 
 int uuid_is_exact4(const char *uuid) {
   return uuid != NULL && uuid_is_valid4(uuid) && uuid[UUID_TEXT_LENGTH] == '\0';
+}
+
+void uuid_from_payload(const uint16_t *words, char *uuid) {
+  snprintf(uuid, UUID_TEXT_LENGTH + 1, "%04x%04x-%04x-%04x-%04x-%04x%04x%04x",
+           words[1], words[0], words[3], words[2], words[5], words[4], words[7],
+           words[6]);
 }

@@ -45,6 +45,12 @@
 // Shared variables for common use. Must be set in the init function
 #define TERM_HARDWARE_TYPE (0)     // Hardware type. 0xF200
 #define TERM_HARDWARE_VERSION (1)  // Hardware version.  0xF204
+// Launch API for Atari programs. The STMD cookie points at the first one
+// (LAUNCH_API_ADDR in term/atarist/src/main.s). See docs/LAUNCH-API.md
+#define TERM_LAUNCH_API (16)     // TERM_LAUNCH_API_MAGIC if on. 0xF240
+#define TERM_LAUNCH_RESULT (17)  // Result of the last launch. 0xF244
+
+#define TERM_LAUNCH_API_MAGIC 0x53544D31  // 'STM1'
 
 // App commands for the terminal
 #define APP_TERMINAL 0x00  // The terminal app
@@ -52,6 +58,8 @@
 // App terminal commands
 #define APP_TERMINAL_START 0x00      // Enter terminal command
 #define APP_TERMINAL_KEYSTROKE 0x01  // Keystroke command
+#define APP_TERMINAL_LAUNCH 0x02     // Launch an installed app by UUID
+#define TERM_LAUNCH_PAYLOAD_SIZE 20  // Token and 16-byte UUID
 
 #ifdef DISPLAY_ATARIST
 // Terminal size for Atari ST
@@ -74,6 +82,10 @@ void __not_in_flash_func(term_dma_irq_handler_lookup)(void);
 
 void term_init(void);
 bool term_isActive(void);
+
+// Tells Atari programs whether APP_TERMINAL_LAUNCH is answered. Turn it off
+// before a restart: the cartridge RAM survives into the next microfirmware.
+void term_enableLaunchApi(bool enable);
 
 // Handles the command the Atari sent, if any, and answers it. Returns true
 // when there was one.
