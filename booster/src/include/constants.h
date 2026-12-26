@@ -67,7 +67,7 @@
 #define WRITE_SIGNAL_PIN_COUNT 1
 
 // FLASH and RAM sections constants.
-#define ROM_BANKS 2  // Number of ROM banks to emulate
+#define ROM_BANKS 1  // Number of 64KB ROM banks to emulate (ROM4 only)
 #define FLASH_ROM_LOAD_OFFSET \
   0xE0000  // Offset start in FLASH reserved for ROMs. Survives a reset or
            // poweroff.
@@ -111,7 +111,7 @@ extern unsigned int _storage_flash_start;
 extern unsigned int _config_flash_start;
 extern unsigned int _global_lookup_flash_start;
 extern unsigned int _global_config_flash_start;
-extern unsigned int __rom_in_ram_start__;
+extern unsigned int __rom_in_ram_start__[];
 // NOLINTEND(readability-identifier-naming)
 
 #endif  // CONSTANTS_H

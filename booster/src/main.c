@@ -108,6 +108,11 @@ int main() {
   select_configure();
   select_coreWaitPush(reset_device, reset_deviceAndEraseFlash);
 
+  // The RAM survives a restart, and with it what the last microfirmware left in
+  // the cartridge window. An Atari program that finds its ready flag there
+  // would take Booster for that microfirmware.
+  ERASE_FIRMWARE_IN_RAM();
+
   // Copy the terminal firmware to RAM
   COPY_FIRMWARE_TO_RAM((uint16_t *)term_firmware, term_firmware_length * 2);
 
