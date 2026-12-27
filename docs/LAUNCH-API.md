@@ -25,7 +25,8 @@ whatever runs after that, so always check for `'STM1'` as well. The UUID means n
 it.
 
 Send command `2` with a 16-byte payload, the app's UUID in `D3` to `D6`, with
-`send_sync 2, 16` or the C example below.
+`send_sync 2, 16` or the C example below. The answer is there when the token is back and the
+seed has changed.
 
 | Result   | Meaning                                                  |
 | -------- | -------------------------------------------------------- |
@@ -76,7 +77,9 @@ it out if that could lose data, as with a drive emulator.
 1. Install the `STMD` cookie at boot, with the value `$FAF240`, if it isn't there. Booster isn't
    involved when the Multi-device powers on with an app. `boot_gem` in
    [`main.s`](../term/atarist/src/main.s) does it on every TOS.
-2. When ready for commands, write the app's own UUID to the block, then `'STM1'`.
+2. When ready for commands, write the app's own UUID to the block, then `'STM1'`. The first token
+   seed must differ from the token in the cartridge, zero if its memory was cleared, or the first
+   command looks answered at once.
 3. On command `2`, write the result before the token. Answer `1` to the app's own UUID, and do
    nothing. For another, answer `1` if its `.json` and `.uf2` are both in the apps folder, or else
    one of the other results.

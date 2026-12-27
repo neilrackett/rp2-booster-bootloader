@@ -13,6 +13,7 @@
 
 #include "appmngr.h"
 #include "display_mngr.h"
+#include "pico/rand.h"
 #include "romemul.h"  // lookup_data_rom_dma_channel
 
 #define TERM_MENU_TITLE "Downloaded apps\n"
@@ -151,8 +152,11 @@ void term_init(void) {
   SET_SHARED_VAR(TERM_HARDWARE_VERSION, 0, memory_shared_address,
                  TERM_SHARED_VARIABLES_OFFSET);
 
-  srand(time(NULL));
-  uint32_t new_random_seed_token = rand();
+  // The token starts at zero. The seed must differ, or the Atari finds its
+  // first command answered before it is handled. Seeded with the time, which is
+  // zero for the first second, rand() starts at zero too.
+  srand(get_rand_32());
+  uint32_t new_random_seed_token = (uint32_t)rand() | 1;
   TPROTO_SET_RANDOM_TOKEN(memory_random_token_seed_address,
                           new_random_seed_token);
 

@@ -68,7 +68,9 @@ int sidecart_launch(const unsigned short uuid[8]) {
   for (tries = SIDECART_TRIES; tries--;) {
     for (i = 0; i < 14; i++) (void)rom3[frame[i]];
     for (i = SIDECART_TIMEOUT; i--;) {
-      if (SIDECART_TOKEN == token) return (int)sidecart_api()[1];
+      /* A new seed as well: the old one can equal the token from the start */
+      if (SIDECART_TOKEN == token && SIDECART_SEED != token)
+        return (int)sidecart_api()[1];
       Vsync();
     }
   }
