@@ -19,6 +19,7 @@
 #include "select.h"
 #include "term.h"
 #include "term_firmware.h"
+#include "uuid.h"
 
 #ifdef DISPLAY_ATARIST
 #include "display.h"
@@ -109,8 +110,12 @@ int main() {
   select_coreWaitPush(reset_device, reset_deviceAndEraseFlash);
 
   // The RAM survives a restart, and with it what the last microfirmware left in
-  // the cartridge window. An Atari program that finds its ready flag there
-  // would take Booster for that microfirmware.
+  // the cartridge window: perhaps an app for Booster to launch.
+  char launch_uuid[UUID_TEXT_LENGTH + 1];
+  term_getHandedOverLaunch(launch_uuid);
+
+  // Clear the rest. An Atari program that finds its ready flag there would take
+  // Booster for that microfirmware.
   ERASE_FIRMWARE_IN_RAM();
 
   // Copy the terminal firmware to RAM
@@ -145,7 +150,7 @@ int main() {
     sleep_ms(100);  // Wait for the settings to be saved
     DPRINTF("Boot feature set to BOOSTER\n");
     multicore_lockout_victim_init();  // keep the core 1 locked out
-    mngr_init();
+    mngr_init(launch_uuid);
     mngr_loop();
     return 0;
   }

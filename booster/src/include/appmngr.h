@@ -406,8 +406,17 @@ int8_t appmngr_erase_app_lookup_table();
 uint16_t appmngr_get_installed_apps(appmngr_installed_app_t *apps,
                                     uint16_t max_apps);
 
+// Whether an app can be launched. The launch API answers the Atari with these
+// values, see docs/LAUNCH-API.md. Its C client uses -1 for no answer.
+typedef enum {
+  APPMNGR_APP_BAD_UUID = -3,
+  APPMNGR_APP_CARD_ERROR = -2,
+  APPMNGR_APP_NOT_INSTALLED = 0,
+  APPMNGR_APP_INSTALLED = 1
+} appmngr_app_state_t;
+
 /** @brief Are the app's .json and .uf2 both on the card? */
-bool appmngr_is_app_installed(const char *uuid);
+appmngr_app_state_t appmngr_get_app_state(const char *uuid);
 
 bool appmngr_ffirst(char *json);
 bool appmngr_fnext(char *json);

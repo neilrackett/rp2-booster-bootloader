@@ -164,6 +164,18 @@ void term_init(void) {
 
 bool term_isActive(void) { return term_active; }
 
+void term_getHandedOverLaunch(char *uuid) {
+  const uint16_t *shared =
+      (const uint16_t *)((uintptr_t)__rom_in_ram_start__ +
+                         TERM_SHARED_VARIABLES_OFFSET);
+  const uint16_t *magic = shared + TERM_LAUNCH_API * 2;
+  uuid[0] = '\0';
+  if ((((uint32_t)magic[0] << 16) | magic[1]) == TERM_LAUNCH_HANDOVER_MAGIC) {
+    uuid_from_payload(shared + TERM_LAUNCH_UUID * 2, uuid);
+    DPRINTF("App handed over to launch: %s\n", uuid);
+  }
+}
+
 void term_enableLaunchApi(bool enable) {
   SET_SHARED_VAR(TERM_LAUNCH_API, (enable ? TERM_LAUNCH_API_MAGIC : 0),
                  memory_shared_address, TERM_SHARED_VARIABLES_OFFSET);
@@ -469,17 +481,18 @@ bool __not_in_flash_func(term_loop)(void) {
       case APP_TERMINAL_LAUNCH: {
         char uuid[UUID_TEXT_LENGTH + 1];
         uuid_from_payload((uint16_t *)last_protocol.payload + 2, uuid);
-        int launching =
-            last_protocol.payload_size == TERM_LAUNCH_PAYLOAD_SIZE &&
-            appmngr_is_app_installed(uuid);
-        if (launching) {
+        appmngr_app_state_t app_state =
+            last_protocol.payload_size == TERM_LAUNCH_PAYLOAD_SIZE
+                ? appmngr_get_app_state(uuid)
+                : APPMNGR_APP_BAD_UUID;
+        if (app_state == APPMNGR_APP_INSTALLED) {
           appmngr_schedule_launch_app(uuid);
           // The Atari is running the program that asked, not showing Booster's
           // screen: skip the launch message and the 5 seconds to read it.
           appmngr_set_launch_status(DOWNLOAD_LAUNCHAPP_INPROGRESS);
         }
         // Before the token below, which releases the Atari to read it.
-        SET_SHARED_VAR(TERM_LAUNCH_RESULT, launching, memory_shared_address,
+        SET_SHARED_VAR(TERM_LAUNCH_RESULT, app_state, memory_shared_address,
                        TERM_SHARED_VARIABLES_OFFSET);
         break;
       }

@@ -46,11 +46,17 @@
 #define TERM_HARDWARE_TYPE (0)     // Hardware type. 0xF200
 #define TERM_HARDWARE_VERSION (1)  // Hardware version.  0xF204
 // Launch API for Atari programs. The STMD cookie points at the first one
-// (LAUNCH_API_ADDR in term/atarist/src/main.s). See docs/LAUNCH-API.md
+// (LAUNCH_API_ADDR in term/atarist/src/main.s). Every microfirmware that has
+// the API keeps it at this address. See docs/LAUNCH-API.md
 #define TERM_LAUNCH_API (16)     // TERM_LAUNCH_API_MAGIC if on. 0xF240
 #define TERM_LAUNCH_RESULT (17)  // Result of the last launch. 0xF244
+#define TERM_LAUNCH_UUID (18)    // UUID of the running app, 16 bytes. 0xF248
+                                 // Booster has none: zeros
 
 #define TERM_LAUNCH_API_MAGIC 0x53544D31  // 'STM1'
+// In TERM_LAUNCH_API's place when an app restarts into Booster to have it
+// launch the app whose UUID it left in TERM_LAUNCH_UUID.
+#define TERM_LAUNCH_HANDOVER_MAGIC 0x4C4E4348  // 'LNCH'
 
 // App commands for the terminal
 #define APP_TERMINAL 0x00  // The terminal app
@@ -82,6 +88,11 @@ void __not_in_flash_func(term_dma_irq_handler_lookup)(void);
 
 void term_init(void);
 bool term_isActive(void);
+
+// The app that the last microfirmware restarted into Booster to launch, or an
+// empty string. Call it before the cartridge RAM is cleared. `uuid` receives
+// UUID_TEXT_LENGTH characters and the terminator.
+void term_getHandedOverLaunch(char *uuid);
 
 // Tells Atari programs whether APP_TERMINAL_LAUNCH is answered. Turn it off
 // before a restart: the cartridge RAM survives into the next microfirmware.

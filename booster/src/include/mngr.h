@@ -55,7 +55,8 @@ wifi_scan_data_t* mngr_get_networks();
 void mngr_schedule_reset(int seconds);
 void mngr_schedule_factory_reset(int seconds);
 
-int mngr_init(void);
+// `launch_uuid` is an app to launch right away, or an empty string.
+int mngr_init(const char *launch_uuid);
 void mngr_loop();
 
 // Firmware upgrade control

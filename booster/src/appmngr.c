@@ -1963,19 +1963,28 @@ void appmngr_set_launch_status(download_launch_err_t status) {
   launch_status = status;
 }
 
-bool appmngr_is_app_installed(const char *uuid) {
-  if (!sdcard_info.ready || !uuid_is_exact4(uuid)) {
-    return false;
+appmngr_app_state_t appmngr_get_app_state(const char *uuid) {
+  if (!uuid_is_exact4(uuid)) {
+    return APPMNGR_APP_BAD_UUID;
+  }
+  if (!sdcard_info.ready) {
+    return APPMNGR_APP_CARD_ERROR;
   }
   char json_path[256];
   char uf2_path[256];
   appmngr_app_file_path(json_path, sizeof(json_path), uuid, ".json");
   appmngr_app_file_path(uf2_path, sizeof(uf2_path), uuid, ".uf2");
   appmngr_fs_lock();
-  bool installed =
-      f_stat(json_path, NULL) == FR_OK && f_stat(uf2_path, NULL) == FR_OK;
+  FRESULT res = f_stat(json_path, NULL);
+  if (res == FR_OK) {
+    res = f_stat(uf2_path, NULL);
+  }
   appmngr_fs_unlock();
-  return installed;
+  DPRINTF("App %s on the card: %d\n", uuid, res);
+  if (res == FR_NO_FILE || res == FR_NO_PATH) {
+    return APPMNGR_APP_NOT_INSTALLED;
+  }
+  return res == FR_OK ? APPMNGR_APP_INSTALLED : APPMNGR_APP_CARD_ERROR;
 }
 
 void appmngr_schedule_launch_app(const char *uuid) {

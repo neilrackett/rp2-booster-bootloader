@@ -77,7 +77,7 @@ static void mngr_reset_atari(void) {
   term_enableLaunchApi(false);  // From here on nothing answers commands
 }
 
-int mngr_init() {
+int mngr_init(const char *launch_uuid) {
   // Initialize the network
   int err = network_initChipOnly();
   if (err != 0) {
@@ -121,6 +121,15 @@ int mngr_init() {
     appmngr_get_sdcard_info()->apps_folder_found = sdcard_dirExist(apps_folder);
     DPRINTF("Apps folder found: %s\n",
             appmngr_get_sdcard_info()->apps_folder_found ? "true" : "false");
+  }
+
+  // An app restarted into Booster to have another one launched. The Atari is
+  // still running and waits for it, so don't start WiFi first. If the launch
+  // fails, the restart leads to a normal start of Booster.
+  if (appmngr_get_app_state(launch_uuid) == APPMNGR_APP_INSTALLED) {
+    appmngr_schedule_launch_app(launch_uuid);
+    appmngr_launch_app();
+    reset_device();
   }
 
   // Apply /.wificonf when the card carries one. This runs before
