@@ -4,6 +4,8 @@
 
 **This is an urgent release, caused by the "crypto panic" of December 2026.** Several companies, GitHub among them, unexpectedly changed their security certificates long before the old ones expired, probably because of the suspicion that AI could break some encryption methods. Booster did not accept the new certificates, so apps hosted on GitHub could no longer be downloaded. If Booster is on v2.3.0 to v2.5.0, please update it.
 
+The new certificates also use stronger encryption, which needs more computing power. This affects small microcontrollers like the one in the Multi-device.
+
 ### Before you upgrade
 - **As with every firmware update, the app in the device is replaced by the placeholder.** It's still on the microSD card: launch it again.
 
