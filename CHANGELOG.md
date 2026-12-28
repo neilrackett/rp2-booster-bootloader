@@ -1,11 +1,16 @@
 # Changelog
 
-## v2.6.0 (unreleased)
+## v2.6.0 (2026-12-28) - release
+
+**This is an urgent release.** In December 2026 several companies, GitHub among them, unexpectedly changed their security certificates long before the old ones expired, probably because of the suspicion that AI could break some encryption methods. Booster did not accept the new certificates, so apps hosted on GitHub could no longer be downloaded. If Booster is on v2.3.0 to v2.5.0, please update it.
+
+### Before you upgrade
+- **As with every firmware update, the app in the device is replaced by the placeholder.** It's still on the microSD card: launch it again.
 
 ### Fixes
 
 #### Downloads and catalogs
-- **Downloads work again from servers whose certificate is signed with SHA-384.** Certificate authorities are moving to these certificates. Booster could not connect to such a server over HTTPS, so app downloads and the firmware update check failed.
+- **Apps hosted on GitHub download again.** The new certificates are signed with SHA-384, which Booster did not accept. It now accepts them from any server.
 
 ### For developers
 - **v2.3.0 to v2.5.0 still need the update server to use a certificate that is not signed with SHA-384.** Without one they cannot download this version, so keep the RSA certificate on the update server.
