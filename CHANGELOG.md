@@ -2,7 +2,7 @@
 
 ## v2.6.0 (2026-12-28) - release
 
-**This is an urgent release.** In December 2026 several companies, GitHub among them, unexpectedly changed their security certificates long before the old ones expired, probably because of the suspicion that AI could break some encryption methods. Booster did not accept the new certificates, so apps hosted on GitHub could no longer be downloaded. If Booster is on v2.3.0 to v2.5.0, please update it.
+**This is an urgent release, caused by the "crypto panic" of December 2026.** Several companies, GitHub among them, unexpectedly changed their security certificates long before the old ones expired, probably because of the suspicion that AI could break some encryption methods. Booster did not accept the new certificates, so apps hosted on GitHub could no longer be downloaded. If Booster is on v2.3.0 to v2.5.0, please update it.
 
 ### Before you upgrade
 - **As with every firmware update, the app in the device is replaced by the placeholder.** It's still on the microSD card: launch it again.
