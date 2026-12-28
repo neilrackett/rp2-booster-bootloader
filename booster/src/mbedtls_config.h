@@ -121,6 +121,9 @@
 #define MBEDTLS_MD5_C                               // MD5
 #define MBEDTLS_POLY1305_C                          // Poly1305 MAC
 #define MBEDTLS_SHA256_C                            // SHA 256
+// SHA 384 is separate from SHA 512 in mbedTLS 3. Without it the TLS client skips
+// a server certificate signed with SHA 384, and the handshake then fails.
+#define MBEDTLS_SHA384_C                            // SHA 384
 #define MBEDTLS_SHA512_C                            // SHA 512
 
 // Elliptic curves

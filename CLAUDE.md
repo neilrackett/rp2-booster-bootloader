@@ -4,6 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `AGENTS.md` is the authoritative agent guide for this repo and contains detailed workflow rules. Read it before non-trivial work. This file summarizes the parts that matter most day-to-day.
 
+## Working with Diego
+
+- **Questions come before the job.** Ask them one at a time, each with options and a
+  recommendation, then do the whole job.
+- **During a job, stop only for a doubt that would change the design, is hard to undo or needs
+  Diego's hands.** For a small one, take the sensible option and list the choices made at the end.
+- **Test what changed, once, and run the full suite once at the end of the piece of work.** No
+  re-running of tests that passed, unless Diego asks. For a risky change or a bug that is hard to
+  reproduce, check as much as it needs.
+- **Big or risky work gets one review round by a fresh subagent** before it is called finished
+  (flash layout, firmware updates, the launch path and the cartridge bus are risky). Check each
+  finding before acting on it. Small changes get none.
+- **Other work worth doing is listed at the end, not done.**
+- **Exactly one physical action per message**, then wait for the result.
+
 ## Backlog
 
 `docs/epics/` holds the iteration/epic/story/task backlog for the current development cycle and is **gitignored** (local-only; the tracked `docs/*.png` screenshots are unaffected). Read `docs/epics/README.md` for the conventions, `ITERATIONS.md` for what the current cycle is trying to do, and `DECISIONS.md` for the standing `D-NN` decisions and `C-NN` constraints — cite those rather than re-deriving them. Regenerate the dashboard with `./docs/epics/cockpit.sh` after changing any epic or story.

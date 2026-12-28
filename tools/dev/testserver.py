@@ -4,6 +4,7 @@ survive, over HTTP and HTTPS.
 
     python3 tools/dev/testserver.py [--root DIR] [--http-port 80]
                                     [--https-port 443] [--ecdsa-port 8443]
+                                    [--sha384-port 8444]
 
 Run it on a machine in the same LAN as the SidecarTridge and enter one of its
 catalogs as the custom catalog URL on Booster's Config page, for example
@@ -47,7 +48,9 @@ Generated routes, for any name:
 HTTPS uses a self-signed certificate made with openssl on first run, in
 tools/dev/builds/testserver-cert/: Booster encrypts but does not verify.
 Port 443 has an RSA 2048 certificate, --ecdsa-port an ECDSA P-256 one (the
-other handshake, https://<this machine>:8443/...); 0 turns that one off.
+other handshake, https://<this machine>:8443/...), and --sha384-port an ECDSA
+P-384 one signed with SHA-384, as public certificate authorities now issue
+(https://<this machine>:8444/...). 0 turns either of these two off.
 Every request is logged to stdout and to tools/dev/logs/testserver.log, so a
 test can check what the device asked for.
 
@@ -79,7 +82,9 @@ LOG = os.path.join(HERE, "logs", "testserver.log")
 PORTS = {"http": 80, "https": 443}
 CERT_KEYS = {"rsa": ["-newkey", "rsa:2048"],
              "ecdsa": ["-newkey", "ec", "-pkeyopt",
-                       "ec_paramgen_curve:prime256v1"]}
+                       "ec_paramgen_curve:prime256v1"],
+             "sha384": ["-newkey", "ec", "-pkeyopt",
+                        "ec_paramgen_curve:secp384r1", "-sha384"]}
 ROOT = os.path.join(HERE, "builds", "testserver")
 LOG_LOCK = threading.Lock()
 MANY_MAX = 200
@@ -142,9 +147,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def base(self) -> str:
         # lwIP's client sends Host without the port: absolute URLs are
-        # rebuilt from the ports this server listens on.
+        # rebuilt with the port this request came in on, so a catalog's
+        # downloads use the same certificate as the catalog.
         host = self.headers.get("Host", "localhost").split(":")[0]
-        return f"{self.scheme()}://{host}:{PORTS[self.scheme()]}"
+        return f"{self.scheme()}://{host}:{self.server.server_port}"
 
     def send(self, code, body=b"", ctype="application/octet-stream",
              length=None, extra=()):
@@ -304,6 +310,7 @@ def main() -> int:
     ap.add_argument("--http-port", type=int, default=PORTS["http"])
     ap.add_argument("--https-port", type=int, default=PORTS["https"])
     ap.add_argument("--ecdsa-port", type=int, default=8443)
+    ap.add_argument("--sha384-port", type=int, default=8444)
     args = ap.parse_args()
     ROOT = os.path.abspath(args.root)
     PORTS.update(http=args.http_port, https=args.https_port)
@@ -317,9 +324,14 @@ def main() -> int:
     if args.ecdsa_port:
         ecdsad = tls_server(args.ecdsa_port, "ecdsa")
         threading.Thread(target=ecdsad.serve_forever, daemon=True).start()
+    if args.sha384_port:
+        sha384d = tls_server(args.sha384_port, "sha384")
+        threading.Thread(target=sha384d.serve_forever, daemon=True).start()
     print(f"http on port {args.http_port}, https on port {args.https_port}"
           + (f", https (ECDSA) on port {args.ecdsa_port}"
-             if args.ecdsa_port else ""), flush=True)
+             if args.ecdsa_port else "")
+          + (f", https (ECDSA, SHA-384) on port {args.sha384_port}"
+             if args.sha384_port else ""), flush=True)
     httpsd.serve_forever()
     return 0
 
